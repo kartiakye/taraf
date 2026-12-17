@@ -16,7 +16,7 @@ function engine() {
 const ask = (job, args = {}, say, tr = []) => new Promise((ok, no) => { const id = ++jid; waiting.set(id, { ok, no, say }); engine().postMessage({ id, job, args }, tr); });
 
 /* ---------- state ---------- */
-const S = { raw: null, clean: null, look: 'natural', fine: {}, amount: 1, an: null, inst: {}, ab: 'clean', guitar: 1, name: 'take', gen: 0 };
+const S = { raw: null, clean: null, look: 'raw', fine: {}, amount: 0, an: null, inst: {}, ab: 'clean', guitar: 1, name: 'take', gen: 0 };
 const show = (id, on) => ($(id).hidden = !on);
 function state(s) { document.body.dataset.state = s; for (const k of ['intro', 'live', 'work']) show(k, k === { empty: 'intro', live: 'live', work: 'work' }[s]); for (const k of ['transport', 'controls', 'again']) show(k, s === 'ready'); show('now', s === 'ready' && !!S.an); requestAnimationFrame(() => stage.size()); }
 function fail(m) { $('error').textContent = m; show('error', !!m); if (m) $('error').scrollIntoView?.({ block: 'nearest' }); }
@@ -54,12 +54,12 @@ async function remaster(first) {
     if (first) { const g = lin(clamp(lufs(r.audio) - lufs(S.raw), -20, 40)), pk = S.raw[0].reduce((m, v) => Math.max(m, Math.abs(v)), 0.01); S.rawGain = Math.min(g, 1.5 / pk); player.set('raw', S.raw.length > 1 ? S.raw : [S.raw[0], S.raw[0]], 0); } } while (again); busy = false; if (!first) drawWave();
 }
 function found(r) {
-  const o = [], d = Math.round(r.before.floor - r.after.floor); if (r.clipped > 20) o.push(`Rebuilt clipped peaks (${r.clipped.toLocaleString()} damaged samples)`); if (r.hum) o.push(`Removed ${Math.round(r.hum / 10) * 10} Hz hum from the power supply`); if (r.clicks > 2) o.push(`Removed ${r.clicks} clicks`); if (d >= 4) o.push(`Background noise is ${d >= 50 ? 'gone' : `${d} dB quieter`}`); if (r.hits) o.push(r.hits === 1 ? 'Took out one knock or bump' : `Took out ${r.hits} knocks and bumps`); if (r.bandwidth < 5200) o.push(`The mic lost most detail above ${(r.bandwidth / 1000).toFixed(1)} kHz, so the top end is partly rebuilt`); if (!o.length) o.push('This was already a clean recording, so the changes are gentle');
+  const o = [], d = Math.round(r.before.floor - r.after.floor); if (r.clipped > 20) o.push(`Rebuilt clipped peaks (${r.clipped.toLocaleString()} damaged samples)`); if (r.hum) o.push(`Removed ${Math.round(r.hum / 10) * 10} Hz hum from the power supply`); if (r.clicks > 2) o.push(`Removed ${r.clicks} clicks`); if (d >= 3) o.push(`Static and hiss are ${d} dB quieter; the room and tone are left alone`); if (r.hits) o.push(`${r.hits === 1 ? 'One knock or bump is' : `${r.hits} knocks or bumps are`} still in. Turn up Deep clean under Adjust by hand to take them out`); if (r.bandwidth < 5200) o.push(`The mic lost most detail above ${(r.bandwidth / 1000).toFixed(1)} kHz, so the top end is partly rebuilt`); if (!o.length) o.push('This was already a clean recording, so the changes are gentle');
   $('found').replaceChildren(...o.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
 }
 
 /* ---------- guitar controls ---------- */
-const FINE = [['amount', 'Noise removal', 0, 1, 1], ['warmth', 'Warmth', -1, 1], ['air', 'Brightness', -1, 1], ['mud', 'Less boom', 0, 1], ['ratio', 'Evenness', 1, 4], ['room', 'Room', 0, 0.5], ['width', 'Width', 0, 0.6]];
+const FINE = [['amount', 'Deep clean', 0, 1], ['warmth', 'Warmth', -1, 1], ['air', 'Brightness', -1, 1], ['mud', 'Less boom', 0, 1], ['ratio', 'Evenness', 1, 4], ['room', 'Room', 0, 0.5], ['width', 'Width', 0, 0.6]];
 function radios(box, sel) { box.onkeydown = (e) => { const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!k) return; e.preventDefault(); const b = [...box.querySelectorAll('[role=radio]')], n = b[(b.indexOf(document.activeElement) + k + b.length) % b.length]; n.focus(); n.click(); }; }
 function controls() {
   $('looks').replaceChildren(...Object.entries(LOOKS).map(([k, l]) => { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.dataset.k = k; b.innerHTML = `<b>${l.label}</b><span>${l.note}</span>`; b.onclick = () => { S.look = k; S.fine = {}; marks(); remaster(); }; return b; })); radios($('looks'));
