@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taraf: rough guitar in, finished record out</title>
+<meta name="claude:search" content="A browser studio for solo guitar. Record or open a rough take and it removes noise, hum and knocks, mixes the guitar, finds the notes and chords, and plays the performance back on piano, strings, flute, esraj, cello and harp. Dark green stage with brass strings that vibrate with the music; an audio cleaner, transcriber and arranger in one.">
+<meta name="description" content="Record your guitar on whatever mic you have. Taraf cleans it up, then plays it back as piano, strings, flute or esraj. Everything runs in your browser.">
+<meta name="theme-color" content="#12322d">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-state="empty">
+<a class="skip" href="#main">Skip to the studio</a>
+<header class="bar">
+  <a class="mark" href="./">taraf</a>
+  <nav><a href="how.html">How it works</a><a href="https://github.com/kartiakye/taraf">Source</a></nav>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="stage" aria-label="Stage">
+    <canvas id="strings" aria-hidden="true"></canvas>
+    <div class="intro" id="intro">
+      <h1>Play it rough. Hear it finished.</h1>
+      <p>Record your guitar on any mic. The hiss, hum and knocks come out, the tone gets mixed, and then the same performance plays back on piano, strings, flute or esraj.</p>
+      <div class="actions">
+        <button class="btn rec" id="record"><i aria-hidden="true"></i><span>Record guitar</span></button>
+        <label class="btn" for="file">Open a file</label><input type="file" id="file" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.flac,.ogg,.aiff" class="vh">
+        <button class="link" id="demo">Try the rough demo take</button>
+      </div>
+      <p class="resume" id="resume" hidden></p>
+      <label class="mic" id="microw" hidden>Input <select id="mic"></select></label>
+    </div>
+    <div class="live" id="live" hidden>
+      <output id="clock" class="clock">0:00</output>
+      <p id="livehint">Play. Recording is raw, with every phone and laptop "voice" filter switched off.</p>
+      <div class="actions"><button class="btn rec on" id="stop"><i aria-hidden="true"></i><span>Stop and clean it up</span></button><button class="link" id="discard">Discard take</button></div>
+    </div>
+    <div class="work" id="work" hidden role="status" aria-live="polite">
+      <p id="worktext">Listening</p><progress id="workbar" max="1" value="0"></progress>
+    </div>
+    <div class="now" id="now" hidden><span id="nowchord"></span></div>
+  </section>
+
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <div class="transport" id="transport" hidden>
+    <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M7 4.5v15l13-7.5z"/><path class="q" d="M6 4.5h4.2v15H6zm7.8 0H18v15h-4.2z"/></svg></button>
+    <div class="scrub"><canvas id="wave" tabindex="0" role="slider" aria-label="Position" aria-valuemin="0"></canvas><div class="times"><span id="tnow">0:00</span><span id="tend">0:00</span></div></div>
+    <div class="ab" role="radiogroup" aria-label="Compare guitar">
+      <button role="radio" aria-checked="false" data-ab="raw">Raw mic</button><button role="radio" aria-checked="true" data-ab="clean">Finished</button>
+    </div>
+  </div>
+
+  <div class="desk" id="controls" hidden>
+    <section class="panel guitar" aria-labelledby="hg">
+      <h2 id="hg">Your guitar</h2>
+      <ul class="found" id="found"></ul>
+      <div class="looks" id="looks" role="radiogroup" aria-label="Sound"></div>
+      <details class="fine"><summary>Adjust by hand</summary><div id="sliders"></div></details>
+      <div class="save"><button class="btn small" id="saveclean">Download guitar</button></div>
+    </section>
+
+    <section class="panel band" aria-labelledby="hb">
+      <h2 id="hb">Other instruments</h2>
+      <div id="bandwait" class="bandwait"><p id="bandtext">Working out the notes and chords</p><progress id="bandbar" max="1" value="0"></progress></div>
+      <div id="bandbody" hidden>
+        <p class="facts" id="facts"></p>
+        <div class="sets" id="sets" aria-label="Arrangements"></div>
+        <ul class="mixer" id="mixer"></ul>
+        <label class="check"><input type="checkbox" id="exact"> <span>Piano and strings play only the notes I played, nothing added</span></label>
+        <div class="save"><button class="btn small" id="savemix">Download mix</button><button class="btn small plain" id="savemidi">Download MIDI</button></div>
+      </div>
+    </section>
+  </div>
+  <div class="again" id="again" hidden><button class="btn small plain" id="restart">Start a new take</button></div>
+</main>
+<footer><p>Nothing is uploaded. Your audio stays on this device.</p><p><a href="how.html#credits">Sounds and credits</a></p></footer>
+<script type="module" src="js/app.js"></script>
+<noscript><p class="error">Taraf processes audio in your browser, so it needs JavaScript switched on.</p></noscript>
+</body></html>

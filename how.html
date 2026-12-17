@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How Taraf works</title><meta name="description" content="What happens to your guitar recording inside Taraf, how well it works, and where the sounds come from."><meta name="theme-color" content="#12322d"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="css/style.css"></head>
+<body><header class="bar"><a class="mark" href="./">taraf</a><nav><a href="./">Studio</a><a href="https://github.com/kartiakye/taraf">Source</a></nav></header>
+<main class="page">
+<div class="lead"><h1>How a rough take becomes a record</h1><p>On an esraj, the taraf are the strings nobody touches. They ring because the bowed string rings. This does the same with your guitar: you play one instrument, and others answer.</p></div>
+
+<section><h2>Cleaning up</h2><div>
+<p>Your recording goes through four steps, in this order.</p>
+<ol><li><b>Repair.</b> When a mic overloads, the tops of the waves are cut flat. Taraf treats those samples as missing and redraws them from the shape of the wave on either side. Clicks are handled the same way.</li>
+<li><b>Noise and knocks.</b> A neural network, trained from scratch for this project on guitar, looks at every moment and pitch and decides how much of it is guitar. Fan noise, hum, room echo, chair creaks and bumps on the table are turned down. String noise that belongs to the playing is meant to stay.</li>
+<li><b>Tone.</b> The balance of lows and highs is compared with well-recorded guitars and moved part of the way there. If the mic lost the top end, a little is rebuilt from the notes themselves.</li>
+<li><b>Mix.</b> Gentle compression evens out the playing, a small wooden room is added around it, and the level is set to about where streaming services play music.</li></ol></div></section>
+
+<section><h2>Becoming other instruments</h2><div>
+<p>A second network, also trained for this project, listens to the cleaned guitar and writes down every note: when it starts, when it stops, how hard it was played and how it bends. From those notes Taraf works out the beat, the key, the chords and the tune.</p>
+<p>Each instrument then gets a part that suits it. The piano plays what you played, with the pedal. The strings move between your chords the way a section would, each desk going to the nearest note. The flute and cello take the tune, and the flute leaves room to breathe. If your guitar is a few cents off, everyone tunes to you.</p>
+<p>The esraj follows your bends and slides from note to note. Under it are fifteen sympathetic strings, tuned to the key of your song. They are simulated one by one, and they ring only when the bowed note excites them.</p></div></section>
+
+<section id="results"><h2>How well it works</h2><div><p>These were measured on recordings kept out of training. The damage was added artificially, so the original was there to compare against.</p>
+<div class="scroll"><table><tr><th>Cleaning a guitar recording</th><th class="n">Raw</th><th class="n">Standard noise gate</th><th class="n">Taraf</th></tr>
+<tr><td>Steady noise (fans, traffic, appliances)</td><td class="n">9.1 dB</td><td class="n">9.8 dB</td><td class="n">13.1 dB</td></tr>
+<tr><td>Knocks and bumps</td><td class="n">13.6 dB</td><td class="n">9.7 dB</td><td class="n">20.4 dB</td></tr>
+<tr><td>Both, plus a light room echo</td><td class="n">8.5 dB</td><td class="n">8.3 dB</td><td class="n">11.2 dB</td></tr></table></div>
+<p>The figure is how far the true guitar stands above everything that is wrong with the recording (scale-invariant signal-to-distortion ratio, 24 clips a row). Higher is better. The noise gate is a spectral gate, the method most simple noise removers use.</p>
+<div class="scroll"><table><tr><th>Finding the notes</th><th class="n">Basic Pitch alone</th><th class="n">Taraf</th></tr>
+<tr><td>Three clean pieces, checked against their scores</td><td class="n">83%</td><td class="n">95%</td></tr>
+<tr><td>24 takes on unseen guitars, most of them noisy</td><td class="n">56%</td><td class="n">73%</td></tr></table></div>
+<p>This is the F1 score for a note with the right pitch within 50 milliseconds of the right time, so it counts both missed and invented notes. The settings were chosen on these same recordings, so expect slightly lower figures on yours. Nobody has run a listening test yet.</p></div></section>
+
+<section><h2>What it cannot do</h2><div><ul>
+<li>It can't recover what the mic never heard. A very muffled recording gets brighter and clearer, but won't match a good microphone in a good room.</li>
+<li>Someone talking or singing over the guitar will be partly removed and partly smeared. It is built for guitar alone.</li>
+<li>Tapping the guitar body on purpose sounds a lot like bumping the table. If your drumming disappears, open Adjust by hand and turn Noise removal down.</li>
+<li>Fast strumming, heavy distortion and unusual tunings produce more wrong notes. Clear picking gives the best results on other instruments.</li>
+<li>The esraj is a careful imitation. There was no freely licensed esraj recording to use, so its bowed sound starts from an erhu, which also has a steel string over a skin soundboard.</li></ul></div></section>
+
+<section><h2>Getting a good take</h2><div><ul><li>Put the phone or laptop 30 to 50 cm from where the neck meets the body, not in front of the sound hole.</li><li>Use something soft under the phone. Most bumps travel through the table.</li><li>Leave a second of silence at the start.</li></ul></div></section>
+
+<section id="credits"><h2>Sounds and credits</h2><div>
+<p>Every sound is freely licensed. Thank you to the people who recorded them.</p>
+<div class="scroll"><table><tr><th>Used for</th><th>Source</th><th>Licence</th></tr>
+<tr><td>Piano</td><td><a href="https://github.com/sfzinstruments/SalamanderGrandPiano">Salamander Grand Piano</a>, Alexander Holm (trimmed and re-encoded)</td><td>CC BY 3.0</td></tr>
+<tr><td>Violins, violas, cellos, flute, harp, pizzicato</td><td><a href="https://github.com/sgossner/VSCO-2-CE">VSCO 2 Community Edition</a>, Versilian Studios</td><td>CC0</td></tr>
+<tr><td>Solo cello</td><td><a href="https://github.com/sfzinstruments/karoryfer-bigcat.cello">Karoryfer and Bigcat cello</a></td><td>CC0</td></tr>
+<tr><td>Esraj (bowed sound)</td><td><a href="https://github.com/sfzinstruments/aliexpress-erhu">AliExpress erhu</a></td><td>CC0</td></tr>
+<tr><td>Studio guitar, demo take</td><td><a href="https://github.com/sfzinstruments/karoryfer.shinyguitar">Shinyguitar</a>, Karoryfer Samples</td><td>CC0</td></tr>
+<tr><td>Second opinion on notes</td><td><a href="https://github.com/spotify/basic-pitch">Basic Pitch</a>, Spotify</td><td>Apache 2.0</td></tr>
+<tr><td>Running the networks</td><td><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a>, Microsoft</td><td>MIT</td></tr>
+<tr><td>Typeface</td><td><a href="https://github.com/EkType/Anek">Anek Latin</a>, Ek Type</td><td>OFL 1.1</td></tr></table></div>
+<p>The networks were trained on the guitars above plus Emilyguitar, Black and Green Guitars, Ovation and tonejs-instruments samples, real playing from the GuitarLSTM and GuitarAmpModelling projects, and background noise from ESC-50 (only clips marked CC0 or CC BY) and MS-SNSD. None of that audio is included here.</p></div></section>
+</main><footer><p>Nothing is uploaded. Your audio stays on this device.</p><p><a href="./">Back to the studio</a></p></footer></body></html>
