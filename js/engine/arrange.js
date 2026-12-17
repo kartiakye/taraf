@@ -20,7 +20,15 @@ export function piano(a, exact) {
   return out.sort((x, y) => x.start - y.start);
 }
 export const harp = (a) => a.notes.map((n) => ({ ...n, midi: fold(n.midi, 40, 96), end: n.end + 1.4, bend: null }));
-export const guitar = (a) => a.notes.map((n) => ({ ...n, midi: fold(n.midi, 37, 86), bend: null }));
+export function guitar(a) {
+  const N = a.notes.map((n) => ({ ...n, midi: fold(n.midi, 37, 86), bend: null }));
+  return N.map((n, i) => {
+    let end = n.start + Math.max(n.end - n.start, n.midi < 52 ? 3.2 : 2.2);                       // let it ring
+    for (let j = i + 1; j < N.length && N[j].start < end; j++) if (Math.abs(N[j].midi - n.midi) <= 4 && N[j].start > n.start + 0.03) { end = N[j].start; break; }   // same string picked again
+    const c = chordAt(a.chords, n.start), nc = c && a.chords.find((q) => q.start >= c.end - 0.03); if (nc && nc.start < end && !nc.tones.includes(n.midi % 12)) end = Math.max(n.end, nc.start + 0.04);  // fretting hand moves on
+    return { ...n, end };
+  });
+}
 
 /** voice leading: each desk moves to the nearest chord tone, nobody crosses, bass takes the root */
 export function strings(a, exact) {
@@ -44,7 +52,7 @@ export function flute(a) {
 export const cello = (a) => place(a.melody, 43, 72, 57).map((n) => ({ ...n }));
 /** esraj: same tune, but notes are reached by sliding (meend), with a touch of the note above before long tones (kan) */
 export function esraj(a) {
-  const L = place(a.melody, 50, 81, 66), sc = a.key.scale, up = (m) => { for (let i = 1; i < 4; i++) if (sc.includes((m + i) % 12)) return m + i; return m + 2; };
+  const L = place(a.melody, 61, 84, 71), sc = a.key.scale, up = (m) => { for (let i = 1; i < 4; i++) if (sc.includes((m + i) % 12)) return m + i; return m + 2; };
   return L.map((n, i) => { const p = L[i - 1], len = n.end - n.start, joined = p && n.start - p.end < 0.12, jump = p ? Math.abs(n.midi - p.midi) : 0;
     return { ...n, glide: joined && jump ? clamp(0.05 + jump * 0.016, 0.06, Math.min(0.26, len * 0.45)) : 0, kan: !joined && len > 0.7 && i % 2 === 0 ? up(n.midi) : null, andolan: len > 1.1 }; });
 }

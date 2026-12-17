@@ -11,10 +11,10 @@ export function makePack(meta, pcm) {
 const near = (Z, m) => { let b = Z[0], d = 1e9; for (const z of Z) { const q = Math.abs(z.root - m); if (q < d) { d = q; b = z; } } return b; };
 
 /* plucked / struck */
-export function playNotes(pack, notes, out, { gain = 1, cents = 0, release = 0.25, curve = 1.6, pan = 0, spread = 0, soft = true, attack = 0, layers = null, human = 0.004, seed = 3 } = {}) {
+export function playNotes(pack, notes, out, { gain = 1, cents = 0, release = 0.25, curve = 1.6, pan = 0, spread = 0, soft = true, attack = 0, layers = null, human = 0.004, seed = 3, vary = 0 } = {}) {
   const R = rng(seed), N = out[0].length;
   for (const n of notes) {
-    const m = n.midi + cents / 100, v = clamp(n.vel, 0, 1), Ls = layers === null ? pack.byLayer : [pack.byLayer[layers(n)]], p = v * (Ls.length - 1), a = Math.min(Ls.length - 1, Math.floor(p)), u = p - a;
+    const m = n.midi + (cents + (vary ? (R() - 0.5) * 2 * vary : 0)) / 100, v = clamp(n.vel * (vary ? 0.92 + R() * 0.16 : 1), 0, 1), Ls = layers === null ? pack.byLayer : [pack.byLayer[layers(n)]], p = v * (Ls.length - 1), a = Math.min(Ls.length - 1, Math.floor(p)), u = p - a;
     const parts = u > 0.02 && a + 1 < Ls.length ? [[Ls[a], Math.sqrt(1 - u)], [Ls[a + 1], Math.sqrt(u)]] : [[Ls[a], 1]];
     const s0 = Math.max(0, Math.round((n.start + (R() - 0.5) * human) * SR)), stop = Math.round((n.end - n.start) * SR), g0 = gain * (0.12 + 0.88 * v ** curve), rel = Math.exp(-1 / (release * 0.35 * SR)), at = Math.max(1, attack * SR);
     const pos = clamp(pan + ((m - 62) / 40) * spread, -0.9, 0.9), gl = Math.cos(((pos + 1) * Math.PI) / 4) * 1.414, gr = Math.sin(((pos + 1) * Math.PI) / 4) * 1.414;
@@ -97,10 +97,10 @@ import * as A from './arrange.js';
 export function renderInstrument(name, a, packs, { exact = false, room = 1, target = -18 } = {}) {
   const tail = 3, N = Math.round((a.duration + tail) * SR), c = a.cents || 0; let o = [new Float32Array(N), new Float32Array(N)], rv = { t60: 1.5, wet: 0.2, bright: 5200 }, parts = null;
   if (name === 'piano') { parts = A.piano(a, exact); playNotes(packs.piano, parts, o, { cents: c, release: 0.32, curve: 1.5, soft: false, gain: 1 }); o = o.map((x) => filter(x, biquad('hs', 2600, 5))); rv = { t60: 1.4, wet: 0.13, bright: 5000 }; }
-  if (name === 'guitar') { parts = A.guitar(a); playNotes(packs.guitar, parts, o, { cents: c, release: 0.12, curve: 1.5, spread: 0.25, gain: 1 }); rv = { t60: 0.9, wet: 0.14, bright: 6000 }; }
+  if (name === 'guitar') { parts = A.guitar(a); playNotes(packs.guitar, parts, o, { cents: c, release: 0.28, curve: 1.35, spread: 0.3, gain: 1, soft: false, vary: 4, human: 0.006 }); o = o.map((x) => [['hp', 70], ['peak', 110, 2.5, 1.1], ['peak', 230, -2, 1], ['peak', 3200, 1.5, 0.8], ['hs', 9000, 2]].reduce((y, [t, f, g = 0, q = 0.707]) => filter(y, biquad(t, f, g, q)), x)); rv = { t60: 1.1, wet: 0.17, bright: 6500 }; }
   if (name === 'harp') { parts = A.harp(a); playNotes(packs.harp, parts, o, { cents: c, release: 0.9, curve: 1.4 }); rv = { t60: 2, wet: 0.2, bright: 6500 }; }
   if (name === 'pizz') { parts = A.pizz(a); playNotes(packs.pizz, parts, o, { cents: c, release: 0.4, curve: 1.3, layers: (n) => (n.midi >= 57 ? 0 : 1) }); rv = { t60: 1.6, wet: 0.24, bright: 5200 }; }
-  if (name === 'flute') { parts = A.flute(a); playLine(packs.flute, parts, o, { cents: c, glide: 0.03, xfade: 0.045, attack: 0.045, release: 0.11, follow: 0.35, pan: 0.12, curve: 0.8, lo: 0.35 }); rv = { t60: 2, wet: 0.24, bright: 5600 }; }
+  if (name === 'flute') { parts = A.flute(a); playLine(packs.flute, parts, o, { cents: c, glide: 0.035, xfade: 0.05, attack: 0.06, release: 0.13, follow: 0.25, pan: 0.12, curve: 0.8, lo: 0.4, vib: 0.13, vibRate: 5.3, swell: 0.18 }); breath(o, parts, 0.03); rv = { t60: 2.1, wet: 0.24, bright: 6000 }; }
   if (name === 'cello') { parts = A.cello(a); playLine(packs.cello, parts, o, { cents: c, glide: 0.07, xfade: 0.08, attack: 0.07, release: 0.2, follow: 0.5, pan: 0.1, vib: 0.06, lo: 0.3 }); rv = { t60: 1.8, wet: 0.22, bright: 4600 }; }
   if (name === 'strings') {
     const s = A.strings(a, exact), pk = { violins: packs.violins, violas: packs.violas, celli: packs.celli }, pad = { cents: c, glide: 0.06, xfade: 0.16, attack: 0.16, release: 0.4, follow: 0, swell: 0.25, lo: 0.25, skip: 0.6 };
@@ -118,5 +118,13 @@ export function renderInstrument(name, a, packs, { exact = false, room = 1, targ
   if (room) o = reverb(o, { ...rv, wet: rv.wet * room, seed: 11 });
   const l = lufs(o); if (l > -69) { const g = lin(clamp(target - l, -30, 40)); for (const x of o) for (let i = 0; i < x.length; i++) x[i] *= g; limit(o, -1.5); }
   return { audio: o, notes: parts };
+}
+/** air: a soft breathy layer that follows the flute's own loudness, and a short chiff on each tongued note */
+function breath(o, notes, level) {
+  const N = o[0].length, R = rng(9), bp = biquad('bp', 3200, 0, 0.6), hp = biquad('hp', 1800), n = new Float32Array(N); for (let i = 0; i < N; i++) n[i] = R() * 2 - 1; let b = filter(filter(n, bp), hp);
+  let e = 0, pk = 1e-6; const env = new Float32Array(N), a = Math.exp(-1 / (0.02 * SR)); for (let i = 0; i < N; i++) { const v = Math.abs(o[0][i]) + Math.abs(o[1][i]); e = v > e ? v : e * a + v * (1 - a); env[i] = e; if (e > pk) pk = e; }
+  const ch = new Float32Array(N); notes.forEach((q, i) => { const p = notes[i - 1]; if (p && q.start - p.end < 0.06) return; const s = Math.round(q.start * SR), L = Math.round(0.045 * SR); for (let j = 0; j < L && s + j < N; j++) ch[s + j] += (1 - j / L) ** 2 * q.vel; });
+  const v = new Float32Array(N); let tv = 0, bv = 0; for (let i = 0; i < N; i++) { v[i] = b[i] * (env[i] + ch[i] * pk * 0.6); bv += v[i] * v[i]; tv += o[0][i] * o[0][i]; }
+  const k = Math.sqrt(tv / (bv + 1e-12)) * level; for (let i = 0; i < N; i++) { o[0][i] += v[i] * k; o[1][i] += v[i] * k * 0.9; }   // level: breath relative to tone, as amplitude
 }
 function balance(dry, w, dbRel) { let a = 1e-9, b = 1e-9; for (let i = 0; i < dry.length; i++) { a += dry[i] * dry[i]; b += (w[0][i] * w[0][i] + w[1][i] * w[1][i]) / 2; } return Math.sqrt(a / b) * lin(dbRel); }

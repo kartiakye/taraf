@@ -105,6 +105,7 @@ export function widen(x, amount) {
 }
 
 export const LOOKS = {
+  raw:      { label: 'Raw',        note: 'Your mic and room as they were, static removed', raw: true, tone: 0, warmth: 0, air: 0, mud: 0, ratio: 1, room: 0, t60: 0.5, bright: 5000, width: 0 },
   natural:  { label: 'Natural',    note: 'Close, honest, small room',       tone: 0.78, warmth: 0.1, air: 0.1, mud: 0.3, ratio: 1.8, room: 0.12, t60: 0.7, bright: 5200, width: 0.22 },
   warm:     { label: 'Warm',       note: 'Fingerpicked, intimate, darker',  tone: 0.68, warmth: 0.7, air: -0.25, mud: 0.15, ratio: 2.2, room: 0.16, t60: 1.1, bright: 3800, width: 0.26 },
   bright:   { label: 'Bright',     note: 'Strummed, forward, cuts through', tone: 0.9, warmth: -0.2, air: 0.7, mud: 0.6, ratio: 2.8, room: 0.1, t60: 0.6, bright: 7500, width: 0.34 },
@@ -113,6 +114,7 @@ export const LOOKS = {
 };
 /** clean mono in -> finished stereo out */
 export function master(x, look = LOOKS.natural, log = {}) {
+  if (look.raw) { let y = filtfilt(x, biquad('hp', 35, 0, 0.6)); const n = y.length, fi = Math.min(200, n); for (let i = 0; i < fi; i++) { y[i] *= i / fi; y[n - 1 - i] *= i / fi; } return normalise([y, Float32Array.from(y)], look.lufs ?? -16, -1); }
   let y = filtfilt(x, biquad('hp', 62, 0, 0.6)); y = tidyGaps(y);
   const bw = bandwidth(y); log.bandwidth = bw;
   const curve = matchCurve(y, look.tone, look); log.curve = curve; y = applyCurve(y, curve);

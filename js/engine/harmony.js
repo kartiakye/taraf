@@ -49,17 +49,30 @@ export function chords(notes, grid, K, dur) {
   if (out.length) { out[0].start = Math.min(out[0].start, Math.max(0, (notes[0]?.start ?? 0) - 0.02)); } return out;
 }
 
-/** the line you would hum: high, loud and smooth */
+/** the line you would hum. A frame-by-frame Viterbi path through the notes that are sounding: it prefers loud, high,
+ * held notes, may only move to a note at that note's own pick, and pays to change, so a tune held over an arpeggio stays put. */
+export const MW = { vel: 1.6, high: 0.55, top: 0.79, hold: 0.35, change: 0.9, rest: 0.9, jump: 0.05 };
 export function melody(notes, grid) {
-  const G = []; for (const n of notes) { const g = G[G.length - 1]; if (g && n.start - g.t < 0.045) g.n.push(n); else G.push({ t: n.start, n: [n] }); }
-  if (!G.length) return []; const med = [...notes].map((n) => n.midi).sort((a, b) => a - b)[notes.length >> 1], floor = Math.max(50, med - 5);
-  const st = []; G.forEach((g, i) => { const mv = Math.max(...g.n.map((n) => n.vel)), top = Math.max(...g.n.map((n) => n.midi)); for (const n of g.n) if (n.midi >= floor) st.push({ i, n, s: 1.2 * (n.vel / mv) + (n.midi === top ? 0.9 : 0) + clamp((n.midi - med) / 12, -0.6, 0.9) + Math.min(0.5, n.end - n.start) }); });
-  const D = st.map((s) => s.s), B = st.map(() => -1);
-  for (let a = 0; a < st.length; a++) { let m = 0, b = -1; for (let c = a - 1; c >= 0 && a - c < 40; c--) { if (st[c].i >= st[a].i) continue; const gap = st[a].n.start - st[c].n.start, j = Math.abs(st[a].n.midi - st[c].n.midi); let v = D[c] - 0.075 * Math.max(0, j - 2) - (j > 12 ? 0.8 : 0); if (gap < 0.09) v -= 1; v -= 0.28 * Math.max(0, st[a].i - st[c].i - 1) * (gap < 0.5 ? 0.35 : 1); if (v > m) { m = v; b = c; } } D[a] += m; B[a] = b; }
-  let e = D.indexOf(Math.max(...D)); const path = []; while (e >= 0) { path.unshift(st[e].n); e = B[e]; }
-  // drop accompaniment notes that dip far under the line for a moment
-  const line = path.filter((n, i) => { const a = path[i - 1], b = path[i + 1]; return !(a && b && a.midi - n.midi > 8 && b.midi - n.midi > 8 && n.vel < Math.max(a.vel, b.vel)); });
-  const bt = 60 / grid.bpm; return line.map((n, i) => { const nx = line[i + 1]; let end = n.end; if (nx) end = nx.start - n.start < bt * 2.2 ? nx.start : Math.min(nx.start, Math.max(n.end, n.start + bt * 0.9)); else end = Math.max(n.end, n.start + bt); return { ...n, end }; });
+  if (!notes.length) return []; const W = MW, dt = 0.025, end = Math.max(...notes.map((n) => n.end)), F = Math.ceil(end / dt) + 1;
+  const ps = notes.map((n) => n.midi).sort((a, b) => a - b), med = ps[ps.length >> 1], vs = notes.map((n) => n.vel).sort((a, b) => a - b), vmed = vs[vs.length >> 1], floor = Math.max(48, med - 7);
+  const C = notes.filter((n) => n.midi >= floor).map((n) => ({ n, a: Math.floor(n.start / dt), b: Math.ceil(n.end / dt) }));
+  const act = Array.from({ length: F }, () => []); C.forEach((c, i) => { for (let f = c.a; f < Math.min(F, c.b); f++) act[f].push(i); });
+  const em = (i, f) => { const { n, a } = C[i], top = act[f].every((j) => C[j].n.midi <= n.midi), age = (f - a) * dt; return W.vel * (n.vel - vmed) + W.high * (n.midi - med) / 12 + (top ? W.top : 0) + W.hold * Math.min(1, (n.end - n.start) / 1.2) - 0.25 * Math.max(0, age - 1.5); };
+  let V = new Map([[-1, 0]]); const back = [];
+  for (let f = 0; f < F; f++) {
+    const nv = new Map(), bk = new Map(); let best = -1e9, bi = -1; for (const [k, v] of V) if (v > best) { best = v; bi = k; }
+    const rest = Math.max(V.get(-1) ?? -1e9, best - W.rest); nv.set(-1, rest); bk.set(-1, rest === V.get(-1) ? -1 : bi);
+    for (const i of act[f]) {
+      const stay = V.has(i) ? V.get(i) : -1e9; let go = -1e9, gi = -1;
+      if (C[i].a === f || C[i].a === f - 1) for (const [k, v] of V) { if (k === i) continue; const j = k < 0 ? 0 : Math.abs(C[k].n.midi - C[i].n.midi); const s = v - (k < 0 ? 0.2 : W.change) - W.jump * Math.max(0, j - 2) - (j > 12 ? 1 : 0); if (s > go) { go = s; gi = k; } }
+      const e = em(i, f) * dt * 10; if (stay >= go) { nv.set(i, stay + e); bk.set(i, i); } else if (go > -1e9) { nv.set(i, go + e); bk.set(i, gi); }
+    }
+    V = nv; back.push(bk);
+  }
+  let k = -1, b = -1e9; for (const [i, v] of V) if (v > b) { b = v; k = i; } const path = new Array(F); for (let f = F - 1; f >= 0; f--) { path[f] = k; k = back[f].get(k); }
+  const out = []; for (let f = 0; f < F; f++) { const i = path[f]; if (i < 0) continue; const l = out[out.length - 1]; if (l && l.i === i) l.f1 = f; else out.push({ i, f0: f, f1: f }); }
+  const bt = 60 / (grid?.bpm || 100);
+  return out.filter((s) => (s.f1 - s.f0 + 1) * dt > 0.06).map((s, k, L) => { const n = C[s.i].n, nx = L[k + 1], stop = (s.f1 + 1) * dt; let e = Math.max(stop, n.start + 0.08); if (nx && C[nx.i].n.start - e < bt * 0.6) e = C[nx.i].n.start; return { ...n, end: e }; });
 }
 export function bassline(notes, chs) {
   return chs.map((c) => { const inC = notes.filter((n) => n.midi < 57 && n.start < c.end - 0.05 && n.end > c.start + 0.05).sort((a, b) => a.midi - b.midi)[0]; let m = 36 + c.root; if (inC && c.tones.includes(inC.midi % 12)) m = inC.midi; while (m > 50) m -= 12; while (m < 36) m += 12; return { start: c.start, end: c.end, midi: m, vel: 0.55 }; });
